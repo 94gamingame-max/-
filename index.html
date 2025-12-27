@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>男模話術防禦戰</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Font Awesome 圖標 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 自定義動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.8s ease-out;
+        }
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out forwards;
+            opacity: 0; /* 初始隱藏，讓動畫顯示 */
+        }
+        /* 隱藏滾動條但保持功能 */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white font-sans overflow-hidden">
+
+    <!-- 應用程式根容器 -->
+    <div id="app" class="relative min-h-screen flex flex-col items-center justify-center">
+        <!-- 內容將由 JavaScript 動態渲染 -->
+    </div>
+
+    <!-- 隱藏的檔案輸入框 -->
+    <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+
+    <script>
+        // ==========================================
+        // 狀態管理 (State Management)
+        // ==========================================
+        const VOGUE_IMAGE = "https://media.vogue.com.tw/photos/5fa13c62e4b5bd774a1a80e5/2:3/w_2240,c_limit/GQCoverA.jpg";
+        
+        let state = {
+            gameState: 'start', // start, chat1, chat2, result
+            score: 0,
+            history: [],
+            userImage: null
+        };
+
+        // 獲取當前圖片 (優先使用用戶上傳，否則使用預設)
+        function getCurrentImage() {
+            return state.userImage || VOGUE_IMAGE;
+        }
+
+        // ==========================================
+        // 邏輯處理 (Logic Handlers)
+        // ==========================================
+
+        function startGame() {
+            state.gameState = 'chat1';
+            render();
+        }
+
+        function resetGame() {
+            state.gameState = 'start';
+            state.score = 0;
+            state.history = [];
+            // 保留 userImage
+            render();
+        }
+
+        function handleChoice(points, nextState, choiceText) {
+            state.score += points;
+            state.history.push(choiceText);
+            state.gameState = nextState;
+            render();
+        }
+
+        function triggerFileUpload() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const imageUrl = URL.createObjectURL(file);
+                state.userImage = imageUrl;
+                render(); // 重新渲染以更新背景和頭像
+            }
+        }
+
+        // ==========================================
+        // UI 組件渲染 (Render Functions)
+        // ==========================================
+
+        const app = document.getElementById('app');
+
+        // 背景組件 HTML
+        function getBackgroundHTML() {
+            const currentImg = getCurrentImage();
+            return `
+                <div class="fixed inset-0 z-0 bg-slate-900 pointer-events-none">
+                    <!-- 圖片層 -->
+                    <img src="${currentImg}" alt="Background" class="w-full h-full object-cover opacity-80 transition-opacity duration-500">
+                    <!-- 遮罩層 -->
+                    <div class="absolute inset-0 bg-gradient-to-b from-slate-900/60 via-slate-900/80 to-slate-900/90 backdrop-blur-[2px]"></div>
+                    <!-- 氛圍光點 -->
+                    <div class="absolute top-[-20%] left-[-20%] w-96 h-96 bg-purple-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse"></div>
+                    <div class="absolute bottom-[-20%] right-[-20%] w-96 h-96 bg-blue-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse"></div>
+                </div>
+            `;
+        }
+
+        // 開始畫面
+        function renderStartScreen() {
+            const currentImg = getCurrentImage();
+            return `
+                ${getBackgroundHTML()}
+                <div class="z-10 text-center max-w-md w-full bg-black/30 backdrop-blur-md p-8 rounded-2xl border border-white/10 shadow-2xl animate-fade-in mx-4">
+                    <div class="mb-6 flex flex-col items-center justify-center">
+                        <!-- 可更換的頭像區塊 -->
+                        <div class="relative w-28 h-28 group cursor-pointer" onclick="triggerFileUpload()">
+                            <img src="${currentImg}" alt="Host Avatar" class="w-full h-full rounded-full object-cover border-4 border-white/20 shadow-[0_0_25px_rgba(139,92,246,0.5)] group-hover:border-purple-400 transition-all duration-300">
+                            <div class="absolute -bottom-1 -right-1 bg-gradient-to-r from-purple-600 to-pink-600 text-[10px] font-bold px-3 py-1 rounded-full border border-black z-10 shadow-lg">TOP 1</div>
+                            
+                            <!-- 懸停提示 -->
+                            <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                                <i class="fa-solid fa-camera text-2xl text-white drop-shadow-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-3 flex items-center gap-1 animate-pulse">
+                            <i class="fa-solid fa-camera"></i> 點擊頭像可上傳照片
+                        </p>
+                    </div>
+
+                    <h1 class="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-400 drop-shadow-sm">
+                        男模話術防禦戰
+                    </h1>
+                    <p class="text-gray-200 mb-8 text-lg font-medium drop-shadow-md">
+                        當「他」跳過告白直接喊老婆...<br/>
+                        妳的理智線能撐幾秒？
+                    </p>
+                    <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-xl font-bold text-xl shadow-lg transform transition active:scale-95 flex items-center justify-center gap-2 border border-white/20 ring-1 ring-white/10">
+                        開始測試 <i class="fa-solid fa-heart animate-bounce"></i>
+                    </button>
+                    <p class="mt-4 text-xs text-gray-400">警告：本測驗含有高濃度心理博弈</p>
+                </div>
+            `;
+        }
+
+        // 聊天畫面模板
+        function renderChatScreen(senderName, messages, choices) {
+            const currentImg = getCurrentImage();
+            
+            let messagesHTML = messages.map((msg, idx) => {
+                const delay = idx * 0.15;
+                const alignmentClass = msg.isUser ? 'justify-end' : 'justify-start';
+                const bubbleClass = msg.isUser 
+                    ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-sm' 
+                    : 'bg-white/10 text-gray-100 rounded-bl-sm border border-white/10';
+                
+                const avatarHTML = !msg.isUser 
+                    ? `<div class="w-8 h-8 rounded-full overflow-hidden mr-2 mt-1 flex-shrink-0 border border-white/20 shadow-md"><img src="${currentImg}" class="w-full h-full object-cover"></div>` 
+                    : '';
+
+                return `
+                    <div class="flex ${alignmentClass} animate-slide-up mb-4" style="animation-delay: ${delay}s">
+                        ${avatarHTML}
+                        <div class="max-w-[80%] p-3.5 rounded-2xl shadow-lg backdrop-blur-md leading-relaxed ${bubbleClass}">
+                            ${msg.text}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            let choicesHTML = choices.map((choice, idx) => `
+                <button onclick="handleChoice(${choice.points}, '${choice.nextState}', '${choice.text}')" 
+                    class="w-full mb-3 py-3.5 px-5 bg-slate-800/60 hover:bg-purple-600/80 border border-white/10 hover:border-purple-400/50 rounded-xl text-left transition-all duration-200 flex justify-between items-center group backdrop-blur-md shadow-lg active:scale-[0.98]">
+                    <span class="text-sm md:text-base font-medium tracking-wide">${choice.text}</span>
+                    <span class="opacity-0 group-hover:opacity-100 text-white transform group-hover:translate-x-1 transition-all">➜</span>
+                </button>
+            `).join('');
+
+            return `
+                <div class="min-h-screen w-full flex flex-col font-sans relative">
+                    ${getBackgroundHTML()}
+                    
+                    <!-- Header -->
+                    <div class="bg-slate-900/60 p-4 flex items-center gap-3 border-b border-white/10 backdrop-blur-xl sticky top-0 z-20">
+                        <div class="w-12 h-12 rounded-full p-[2px] bg-gradient-to-tr from-cyan-500 to-purple-600 relative group">
+                            <img src="${currentImg}" class="w-full h-full rounded-full object-cover border-2 border-slate-900">
+                            <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-slate-900 rounded-full ring-2 ring-slate-900"></span>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg drop-shadow-md flex items-center gap-2">
+                                ${senderName} 
+                                <span class="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-cyan-300 font-normal border border-white/10">紅牌</span>
+                            </h3>
+                            <span class="text-xs text-green-400 flex items-center gap-1 font-medium bg-black/30 px-2 py-0.5 rounded-full w-fit">
+                                <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span> Online
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Messages Area -->
+                    <div class="flex-1 p-4 overflow-y-auto pb-48 z-10 relative scroll-smooth scrollbar-hide">
+                        ${messagesHTML}
+                    </div>
+
+                    <!-- Choices Area -->
+                    <div class="fixed bottom-0 left-0 w-full bg-gradient-to-t from-slate-900 via-slate-900/95 to-transparent pt-12 pb-6 px-4 z-30">
+                        <div class="max-w-md mx-auto">
+                            ${choicesHTML}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 結果畫面
+        function renderResultScreen() {
+            let resultTitle, resultDesc, resultColor, iconClass;
+            const score = state.score;
+
+            if (score < 5) {
+                resultTitle = "暈船重症患者";
+                resultDesc = "妳非常危險！妳已經掉進了「既定事實」的陷阱。他跳過了追求與告白，直接定義關係，而妳默認了。這種「妳比錢重要」的賦格手段，專門收割妳這種善良女孩。";
+                resultColor = "text-pink-400";
+                iconClass = "fa-triangle-exclamation text-pink-500 animate-bounce";
+            } else if (score >= 5 && score < 10) {
+                resultTitle = "人間清醒觀察家";
+                resultDesc = "妳有基本的防禦力，對於太快的進展會感到遲疑。但要小心，高段位的對手會用「真誠」包裝話術。記住：感情不能走捷徑，越級打怪通常有詐。";
+                resultColor = "text-yellow-400";
+                iconClass = "fa-message text-yellow-400";
+            } else {
+                resultTitle = "八大心理學大師";
+                resultDesc = "恭喜妳！這套路在十年前就有了，對妳完全無效。妳一眼就看穿他只是想跳過付出成本，直接收割成果。妳可能是同行，或者是看透人性的高人。";
+                resultColor = "text-cyan-400";
+                iconClass = "fa-gem text-cyan-400";
+            }
+
+            return `
+                ${getBackgroundHTML()}
+                <div class="z-10 text-center max-w-md w-full bg-slate-900/60 p-8 rounded-3xl border border-white/10 backdrop-blur-xl shadow-2xl animate-fade-in mx-4">
+                    <div class="flex justify-center mb-4">
+                        <i class="fa-solid ${iconClass} text-6xl drop-shadow-lg"></i>
+                    </div>
+                    <h2 class="text-gray-300 text-sm tracking-widest uppercase mb-2 font-semibold">診斷結果</h2>
+                    <h1 class="text-3xl font-bold mb-6 ${resultColor} drop-shadow-sm">${resultTitle}</h1>
+                    
+                    <div class="bg-black/40 p-6 rounded-xl text-left mb-8 border-l-4 border-purple-500 shadow-inner">
+                        <p class="text-gray-200 leading-relaxed">${resultDesc}</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <button onclick="resetGame()" class="w-full py-3 bg-gradient-to-r from-slate-700 to-slate-600 hover:from-slate-600 hover:to-slate-500 rounded-xl font-semibold transition flex items-center justify-center gap-2 border border-white/10 shadow-lg active:scale-95">
+                            <i class="fa-solid fa-rotate-left"></i> 再測一次
+                        </button>
+                        <div class="text-xs text-gray-400 mt-6 font-medium opacity-70">
+                            #男模潛台詞 #八大心理學 #感情防雷
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 主渲染函數 (Main Render Loop)
+        // ==========================================
+        
+        function render() {
+            let html = '';
+            
+            if (state.gameState === 'start') {
+                html = renderStartScreen();
+            } else if (state.gameState === 'chat1') {
+                html = renderChatScreen('Leo', [
+                    { isUser: false, text: "我要先走了，但我不想跟她們說實話。" },
+                    { isUser: false, text: "我跟她們說我要去找我老婆，我怕我老婆想我了。" },
+                    { isUser: false, text: "等下帶妳去吃宵夜？" }
+                ], [
+                    { text: "A. (臉紅) 誰是你老婆啦...好啦等你", points: 0, nextState: 'chat2' },
+                    { text: "B. 你這樣講好嗎？我們又還沒在一起", points: 1, nextState: 'chat2' },
+                    { text: "C. (心想：跳過告白？SOP太明顯囉)", points: 5, nextState: 'chat2' }
+                ]);
+            } else if (state.gameState === 'chat2') {
+                // 根據上一步的選擇生成開頭語
+                let introMsg = "";
+                const lastChoice = state.history[0]; // 簡單邏輯：根據第一個選擇判斷
+                if (lastChoice.includes("A.")) introMsg = "乖，這就是為什麼我最喜歡妳。";
+                else if (lastChoice.includes("B.")) introMsg = "名分不重要，重要的是我現在只想見妳。";
+                else introMsg = "妳不說話的樣子更有魅力...";
+
+                html = renderChatScreen('Leo', [
+                    { isUser: true, text: "你剛剛那桌不是大戶嗎？你就這樣跑出來？" },
+                    { isUser: false, text: introMsg },
+                    { isUser: false, text: "那個貴婦剛剛要框我到底，但我拒絕了。" },
+                    { isUser: false, text: "我跟她說不行，我有更重要的人要陪。" },
+                    { isUser: false, text: "雖然少賺好幾萬，但跟妳在一起比較開心。" }
+                ], [
+                    { text: "A. 天啊你對我好好...我有點感動", points: 0, nextState: 'result' },
+                    { text: "B. 少來，你這是在PUA我吧？", points: 5, nextState: 'result' },
+                    { text: "C. 聽聽就好，不予置評", points: 5, nextState: 'result' }
+                ]);
+            } else if (state.gameState === 'result') {
+                html = renderResultScreen();
+            }
+
+            app.innerHTML = html;
+        }
+
+        // 初始化
+        render();
+
+    </script>
+</body>
+</html>
